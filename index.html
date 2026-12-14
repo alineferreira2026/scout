@@ -55,7 +55,7 @@ a:focus-visible{outline:3px solid var(--or2);outline-offset:3px}
 .list li::before{content:"";width:22px;height:22px;margin-top:3px;border-radius:5px;background:var(--or);transform:skewX(-14deg)}
 .list b{display:block;font-weight:600}
 .list span{color:var(--mut);font-size:16px}
-.rep{background:var(--cream);color:#111;border-radius:22px;padding:24px;border-top:8px solid var(--or);box-shadow:0 30px 60px rgba(0,0,0,.45);position:relative;overflow:hidden}
+.rep{background:var(--cream);color:#111;border-radius:22px;padding:24px;box-shadow:0 30px 60px rgba(0,0,0,.45);position:relative;overflow:hidden}
 .rep h3{font-size:24px;font-style:italic;text-transform:uppercase}
 .rep .sub{font-size:13px;color:#555;margin:2px 0 14px}
 .kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
@@ -167,7 +167,7 @@ footer{padding:36px max(5vw,16px) calc(30px + env(safe-area-inset-bottom,0px));t
    <a class="btn" href="app/">Gerar meu primeiro relatório</a>
   </div>
   <div class="rep" role="img" aria-label="Exemplo de relatório de arremessos por atleta com evolução jogo a jogo">
-   <h3>Arremessos por atleta</h3>
+   <span style="display:inline-block;background:var(--or);color:#140700;font:700 12px Instrument Sans,sans-serif;padding:4px 10px;border-radius:999px;margin-bottom:8px">Relatório</span><h3>Arremessos por atleta</h3>
    <p class="sub">Canoas Handball · últimos 5 jogos · exemplo com dados fictícios</p>
    <div class="kp"><div><b>112/198</b><span>gols / arremessos</span></div><div><b>57%</b><span>aproveitamento</span></div><div><b>38%</b><span>defesas do goleiro</span></div></div>
    <div class="scroll"><table>
