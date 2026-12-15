@@ -1,5 +1,5 @@
 // Guarda o app no celular para abrir mesmo sem internet no ginásio.
-const C='scout-v2';
+const C='scout-v3';
 const FILES=['./','index.html','firebase-config.js','manifest.webmanifest','icon.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));

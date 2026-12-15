@@ -1,14 +1,10 @@
-// Cole aqui a configuração do seu projeto Firebase (veja o README).
-// Enquanto ficar null, o scout funciona só no aparelho, sem o modo ao vivo.
-// Esses dados não são senha: a segurança vem das regras do Firestore.
-window.FIREBASE_CONFIG = null;
-/* Exemplo:
+// Configuração do projeto Firebase "scout-estudio-distinto".
+// Esses dados não são senha: a segurança vem das regras do Firestore (firestore.rules).
 window.FIREBASE_CONFIG = {
-  apiKey: "...",
-  authDomain: "seu-projeto.firebaseapp.com",
-  projectId: "seu-projeto",
-  storageBucket: "seu-projeto.appspot.com",
-  messagingSenderId: "...",
-  appId: "..."
+  apiKey: "AIzaSyDBexW0R135tWPHSfZ4tukdQLzLkSaedRo",
+  authDomain: "scout-estudio-distinto.firebaseapp.com",
+  projectId: "scout-estudio-distinto",
+  storageBucket: "scout-estudio-distinto.firebasestorage.app",
+  messagingSenderId: "534763499454",
+  appId: "1:534763499454:web:165808d3207025f14d13ef"
 };
-*/
