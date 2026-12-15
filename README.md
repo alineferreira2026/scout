@@ -17,6 +17,12 @@ Scout de handebol para registrar os lances das duas equipes ao vivo. As estatís
 | `firestore.rules` | Regras de segurança do banco de dados |
 | `app/sw.js`, `app/manifest.webmanifest`, ícones | Fazem o app abrir sem internet e poder ser instalado na tela inicial |
 
+## Onde o Scout está no ar
+
+- **Endereço principal:** https://scout.estudiodistinto.com.br (Netlify, ligado a este repositório: cada envio para a branch `main` entra no ar sozinho)
+- **Endereço reserva:** https://alineferreira2026.github.io/scout/ (GitHub Pages)
+- **Modo ao vivo:** projeto Firebase `scout-estudio-distinto`. Os dois endereços estão autorizados no login.
+
 ## Passo 1: publicar no GitHub Pages (grátis)
 
 1. No repositório, vá em **Settings → General → Danger Zone → Change visibility** e deixe **Public**. O GitHub Pages grátis só funciona em repositório público.
