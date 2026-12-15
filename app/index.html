@@ -15,7 +15,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js"></script>
+<script src="firebase-config.js?v=3"></script>
 <script>
 async function getDB(){const cfg=window.FIREBASE_CONFIG;if(!cfg||!window.firebase)return null;
  try{firebase.initializeApp(cfg);const fs=firebase.firestore();try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}
