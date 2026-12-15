@@ -179,7 +179,6 @@ textarea{min-height:230px}
 .gm small{display:block;font:500 12px Barlow,sans-serif;opacity:.9}
 .pbar{display:inline-block;width:80px;height:10px;border-radius:5px;background:var(--line);vertical-align:middle;margin-left:6px;overflow:hidden}
 .pbar i{display:block;height:100%;background:var(--A)}
-@media print{body>*:not(#rpt){display:none!important}.noprint{display:none!important}body{background:#fff!important;color:#000!important}#rpt{padding:0}.scroll{overflow:visible}th{position:static}}
 .ok{color:light-dark(#0b7a4f,#3fd398);font-weight:600;font-size:14px}
 </style>
 
@@ -285,6 +284,7 @@ textarea{min-height:230px}
  </div>
 </section>
 
+<div id="print" aria-hidden="true"></div>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -621,8 +621,87 @@ function report(){const rf=$('#rf');if(!rf)return;const all=srcs();
   body=`<div class="gm">${CELLS.map((c,i)=>{const s=sh.filter(r=>r.e.c===i),g=s.filter(r=>r.e.r==='G').length;return`<div>${s.length?g+'/'+s.length:'–'}<small>${c}${s.length?' · '+pct(g,s.length):''}</small></div>`}).join('')}</div><p class="note">Gols / arremessos no gol em cada quadro, vistos de frente por quem arremessa. Fora: ${A.F} · Trave: ${A.T} · Bloqueados: ${A.B}.</p>`}
  else{const rows=[...F].sort((a,b)=>a.g.date-b.g.date||a.e.h-b.e.h||a.e.t-b.e.t).map(r=>[esc(dt(r.g.date)),esc(pkey(r.p)),`${r.e.h}º ${fmt(r.e.t)}`,r.e.a==='shot'?ZN[r.e.z]:ACT[r.e.a],r.e.r?RES[r.e.r]+(r.e.c!=null?' · '+CELLS[r.e.c]:''):'',esc(r.g.title)]);
   body=tbl(['Data','Atleta','Tempo','Ação','Resultado','Jogo'],rows)}
- $('#ro').innerHTML=head+kp+body+`<div class="adj noprint" style="margin-top:14px">${STANDALONE?'<button class="b pri" data-cmd="rprint">Imprimir ou salvar em PDF</button><button class="b" data-cmd="rdl">Baixar CSV</button>':''}<button class="b" data-cmd="rcsv">Copiar CSV</button><span class="ok" id="rok"></span></div>`;
+ $('#ro').innerHTML=head+kp+body+`<div class="adj noprint" style="margin-top:14px">${STANDALONE?'<button class="b pri" data-cmd="rprint">Gerar relatório em PDF</button><button class="b" data-cmd="rdl">Baixar CSV</button>':''}<button class="b" data-cmd="rcsv">Copiar CSV</button><span class="ok" id="rok"></span></div>`;
  $('#gdlb').hidden=!STANDALONE;
+ const pr=$('#print');if(pr)pr.innerHTML=buildPrint({F,R,A});
+}
+/* ---------- relatório para imprimir / PDF ---------- */
+function buildPrint({F,R,A}){
+ const col=p=>p>=60?'#16a34a':p>=45?'#f59e0b':'#dc2626';
+ const pv=(g,s)=>s?Math.round(100*g/s):null;
+ const bar=(g,s,w)=>{const p=pv(g,s);return p==null?'<span class="pz">–</span>':`<span class="pbw"><span class="pb" style="width:${w||70}px"><i style="width:${p}%;background:${col(p)}"></i></span><b style="color:${col(p)}">${p}%</b></span>`};
+ const fr=(g,s)=>s?`${g}/${s}`:'–';
+ const games=srcs().filter(g=>RP.sel.includes(g.id)).sort((a,b)=>a.date-b.date);
+ const dt=t=>new Date(t).toLocaleDateString('pt-BR');
+ const view=VIEWS.find(v=>v[0]===RP.view)?.[1]||'';
+ const kind=KINDS.find(k=>k[0]===RP.kind)?.[1]||'';
+ const tcol=(()=>{for(const g of games)for(const t of['A','B'])if(g.teams[t]?.name===RP.team)return g.teams[t].color||'#FF6A1F';return'#FF6A1F'})();
+ const gkOn=R.filter(r=>r.opp===RP.team&&r.e.a==='shot'&&(r.e.r==='G'||r.e.r==='D')),gkSv=gkOn.filter(r=>r.e.r==='D').length;
+ const sh=F.filter(r=>r.e.a==='shot');
+ const kp=[[pv(A.g,A.sh)!=null?pv(A.g,A.sh)+'%':'–','Aproveitamento',pv(A.g,A.sh)],[A.g,`gols em ${A.sh} arremessos`,null],[pv(gkSv,gkOn.length)!=null?pv(gkSv,gkOn.length)+'%':'–','defesas do goleiro',pv(gkSv,gkOn.length)],[A.to,'perdas de bola',null],[A.m2,'exclusões de 2 min',null]];
+ const cats=CATS.slice(0,6).map(c=>{const s=sh.filter(r=>CAT[r.e.z]===c);return[c,s.filter(r=>r.e.r==='G').length,s.length]}).filter(x=>x[2]);
+ const catHtml=cats.length?`<h2>Aproveitamento por tipo de arremesso</h2><div class="cats">${cats.map(([c,g,s])=>`<div class="cat"><span>${c}</span>${bar(g,s,260)}<em>${g} de ${s}</em></div>`).join('')}</div>`:'';
+ const th=a=>`<thead><tr>${a.map((x,i)=>`<th${i<2?' class="l"':''}>${x}</th>`).join('')}</tr></thead>`;
+ let main='';
+ if(RP.view==='ath'){const by={};for(const r of F)if(r.p){(by[pkey(r.p)]??=[]).push(r)}
+  const rows=Object.entries(by).map(([k,L])=>[k,agg(L)]).sort((a,b)=>b[1].g-a[1].g||b[1].sh-a[1].sh||b[1].to-a[1].to);
+  main=`<h2>Por atleta</h2><table>${th(['Nº','Atleta','Jogos','Gols/Arr.','Aproveitamento','7 m','6 m','9 m','Ponta','CA','Ass.','Perdas','2 min'])}<tbody>${rows.map(([k,x])=>`<tr><td class="n">${esc(k.split(' ')[0])}</td><td class="l"><b>${esc(k.split(' ').slice(1).join(' '))}</b></td><td>${x.games}</td><td>${fr(x.g,x.sh)}</td><td>${bar(x.g,x.sh)}</td><td>${x.cats[0]}</td><td>${x.cats[1]}</td><td>${x.cats[2]}</td><td>${x.cats[3]}</td><td>${x.cats[5]}</td><td>${x.as||''}</td><td>${x.to||''}</td><td>${x.m2||''}</td></tr>`).join('')||'<tr><td colspan="13">Nenhum lance com esses filtros.</td></tr>'}</tbody></table>`}
+ else if(RP.view==='game'){const pts=games.filter(g=>g.ev).map(g=>{const T=g.teams.A.name===RP.team?'A':g.teams.B.name===RP.team?'B':null;if(!T)return null;const x=agg(F.filter(r=>r.g.id===g.id));let a=0,b=0;for(const e of g.ev){if(RP.half&&e.h!==RP.half)continue;if(e.a==='shot'&&e.r==='G'){e.tm===T?a++:b++}}return{g,x,a,b,p:pv(x.g,x.sh)}}).filter(Boolean);
+  const W=640,H=200,bw=Math.min(80,(W-40)/Math.max(1,pts.length)-14);
+  const svg=`<svg viewBox="0 0 ${W} ${H+40}" width="100%" class="chart"><line x1="30" x2="${W}" y1="${H-H*.5}" y2="${H-H*.5}" stroke="#bbb" stroke-dasharray="4 4"/><text x="0" y="${H-H*.5+4}" font-size="11" fill="#777">50%</text><line x1="30" x2="${W}" y1="${H}" y2="${H}" stroke="#999"/>${pts.map((q,i)=>{const x=40+i*((W-40)/pts.length),h=(q.p||0)/100*(H-20);return`<rect x="${x}" y="${H-h}" width="${bw}" height="${h}" rx="4" fill="${q.p==null?'#ddd':col(q.p)}"/><text x="${x+bw/2}" y="${H-h-6}" text-anchor="middle" font-size="14" font-weight="700" fill="#111">${q.p==null?'–':q.p+'%'}</text><text x="${x+bw/2}" y="${H+16}" text-anchor="middle" font-size="11" fill="#444">${esc(dt(q.g.date))}</text><text x="${x+bw/2}" y="${H+31}" text-anchor="middle" font-size="11" fill="#444">${q.a}:${q.b}</text>`}).join('')}</svg>`;
+  main=`<h2>Evolução jogo a jogo</h2>${pts.length?svg:''}<table>${th(['Data','Jogo','Placar','Gols/Arr.','Aproveitamento','Perdas','2 min'])}<tbody>${pts.map(q=>`<tr><td class="l">${dt(q.g.date)}</td><td class="l">${esc(q.g.title)}</td><td><b>${q.a} : ${q.b}</b></td><td>${fr(q.x.g,q.x.sh)}</td><td>${bar(q.x.g,q.x.sh)}</td><td>${q.x.to||''}</td><td>${q.x.m2||''}</td></tr>`).join('')||'<tr><td colspan="7">Nenhum jogo com esses filtros.</td></tr>'}</tbody></table>`}
+ else if(RP.view==='gk'){const L=R.filter(r=>r.opp===RP.team&&r.e.a==='shot'&&r.k&&(RP.kind==='all'||kindOk(r.e)));const by={};for(const r of L)(by[pkey(r.k)]??=[]).push(r);
+  main=`<h2>Goleiros</h2><table>${th(['Nº','Goleiro','Jogos','Defesas','Aproveitamento de defesa','Gols sofridos','7 m','6 m','9 m','Ponta','CA'])}<tbody>${Object.entries(by).map(([k,L])=>{const x=gagg(L);return`<tr><td class="n">${esc(k.split(' ')[0])}</td><td class="l"><b>${esc(k.split(' ').slice(1).join(' '))}</b></td><td>${x.games}</td><td>${x.sv} de ${x.on}</td><td>${bar(x.sv,x.on)}</td><td>${x.on-x.sv}</td><td>${x.cats[0]}</td><td>${x.cats[1]}</td><td>${x.cats[2]}</td><td>${x.cats[3]}</td><td>${x.cats[5]}</td></tr>`}).join('')||'<tr><td colspan="11">Nenhum arremesso com esses filtros.</td></tr>'}</tbody></table><p class="nt">Nas zonas: defesas / arremessos no gol.</p>`}
+ else if(RP.view==='goal'){const s2=sh.filter(r=>r.e.c!=null),max=Math.max(1,...CELLS.map((c,i)=>s2.filter(r=>r.e.c===i&&r.e.r==='G').length));
+  main=`<h2>Mapa do gol</h2><div class="gmap">${CELLS.map((c,i)=>{const s=s2.filter(r=>r.e.c===i),g=s.filter(r=>r.e.r==='G').length,a=g/max;return`<div style="background:rgba(255,106,31,${(.12+a*.88).toFixed(2)});color:${a>.55?'#fff':'#111'}"><b>${g}</b><span>${s.length?g+' gols em '+s.length:'sem arremessos'}</span><small>${c}</small></div>`}).join('')}</div><p class="nt">Quanto mais forte a cor, mais gols naquele canto do gol, visto de frente por quem arremessa. Fora: ${A.F} · Trave: ${A.T} · Bloqueados: ${A.B}.</p>`}
+ else{const rows=[...F].sort((a,b)=>a.g.date-b.g.date||a.e.h-b.e.h||a.e.t-b.e.t);
+  main=`<h2>Lista de lances</h2><table>${th(['Data','Atleta','Tempo','Ação','Resultado'])}<tbody>${rows.map(r=>`<tr><td class="l">${dt(r.g.date)}</td><td class="l">${esc(pkey(r.p))}</td><td>${r.e.h}º ${fmt(r.e.t)}</td><td>${r.e.a==='shot'?ZN[r.e.z]:ACT[r.e.a]}</td><td>${r.e.r?`<span class="rs ${r.e.r}">${RES[r.e.r]}</span>`:''}</td></tr>`).join('')}</tbody></table>`}
+ return`<style>
+#print{display:none;font:12px/1.45 "Instrument Sans",Barlow,system-ui,sans-serif;color:#111;background:#fff}
+@media print{@page{size:A4;margin:12mm}html,body{background:#fff!important}body>*:not(#print){display:none!important}#print{display:block!important;visibility:visible;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+#print .hd{background:#0A0A0A;color:#fff;border-radius:14px;padding:18px 22px;position:relative;overflow:hidden}
+#print .hd::after{content:"";position:absolute;right:-30px;top:-20px;width:170px;height:160%;background:linear-gradient(160deg,#FF6A1F,#FFC24D);transform:skewX(-14deg)}
+#print .hd>*{position:relative;z-index:1}
+#print .hd small{color:#FFC24D;font-weight:600;font-size:11px}
+#print .hd h1{font:800 italic 30px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:4px 0 2px;max-width:75%}
+#print .hd p{margin:0;color:#ddd;max-width:75%}
+#print .tm{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+#print .kp{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0 6px}
+#print .kp div{border-radius:10px;padding:10px 12px;background:#F3F0ED}
+#print .kp b{display:block;font:800 26px/1 "Barlow Condensed",sans-serif}
+#print .kp span{font-size:11px;color:#444}
+#print h2{font:800 italic 17px "Barlow Condensed",sans-serif;text-transform:uppercase;margin:16px 0 8px;padding-bottom:4px;border-bottom:3px solid #FF6A1F;display:inline-block}
+#print .cats{display:grid;gap:5px}
+#print .cat{display:grid;grid-template-columns:100px auto 1fr;gap:10px;align-items:center}
+#print .cat em{font-style:normal;color:#555;font-size:11px}
+#print .pbw{display:inline-flex;align-items:center;gap:6px}
+#print .pb{display:inline-block;height:9px;border-radius:5px;background:#e7e3df;overflow:hidden}
+#print .pb i{display:block;height:100%;border-radius:5px}
+#print .pz{color:#999}
+#print table{width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums;page-break-inside:auto}
+#print tr{page-break-inside:avoid}
+#print th{background:#0A0A0A;color:#fff;font-weight:600;padding:6px;text-align:center;font-size:10.5px}
+#print th:first-child{border-radius:6px 0 0 6px}#print th:last-child{border-radius:0 6px 6px 0}
+#print td{padding:6px;text-align:center;border-bottom:1px solid #e6e2de}
+#print tbody tr:nth-child(even) td{background:#FAF8F6}
+#print .l{text-align:left}#print td.n{font:800 15px "Barlow Condensed",sans-serif;color:#FF6A1F}
+#print .chart{margin:4px 0 10px;max-height:260px}
+#print .gmap{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:480px;padding:10px 10px 0;background:repeating-linear-gradient(90deg,#d91f1f 0 24px,#fff 24px 48px) top/100% 10px no-repeat,repeating-linear-gradient(180deg,#d91f1f 0 24px,#fff 24px 48px) left/10px 100% no-repeat,repeating-linear-gradient(180deg,#d91f1f 0 24px,#fff 24px 48px) right/10px 100% no-repeat}
+#print .gmap div{min-height:78px;display:grid;place-content:center;text-align:center;border-radius:3px}
+#print .gmap b{font:800 26px/1 "Barlow Condensed",sans-serif}#print .gmap span,#print .gmap small{font-size:10px}
+#print .rs{padding:1px 8px;border-radius:999px;font-weight:600;font-size:10.5px;background:#eee}
+#print .rs.G{background:#dcfce7;color:#166534}#print .rs.D{background:#fee2e2;color:#991b1b}#print .rs.F,#print .rs.T,#print .rs.B{background:#fef3c7;color:#92400e}
+#print .lg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:10.5px;color:#444}
+#print .lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+#print .nt{font-size:10.5px;color:#555;margin:6px 0 0}
+#print .ft{margin-top:16px;padding-top:8px;border-top:1px solid #ddd;display:flex;justify-content:space-between;font-size:10px;color:#777}
+</style>
+<div class="hd"><small>Relatório de scout · ${esc(view)}</small><h1><span class="tm" style="background:${esc(tcol)}"></span>${esc(RP.team)}${RP.ath?' · '+esc(RP.ath):''}</h1><p>${esc(kind)} · ${RP.half?RP.half+'º tempo':'jogo inteiro'} · ${games.length} ${games.length===1?'jogo':'jogos'}${games.length?': '+games.slice(0,4).map(g=>esc(g.title)+' ('+dt(g.date)+')').join(', ')+(games.length>4?' e mais '+(games.length-4):''):''}</p></div>
+<div class="kp">${kp.map(([v,l,p])=>`<div${p!=null?` style="background:${col(p)}1f"`:''}><b${p!=null?` style="color:${col(p)}"`:''}>${v}</b><span>${l}</span></div>`).join('')}</div>
+${catHtml}
+${main}
+<div class="lg"><span><i style="background:#16a34a"></i>60% ou mais</span><span><i style="background:#f59e0b"></i>45% a 59%</span><span><i style="background:#dc2626"></i>abaixo de 45%</span><span>7 m = tiro de 7 metros · CA = contra-ataque · Gols/Arr. = gols por arremessos</span></div>
+<div class="ft"><span>Gerado em ${new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</span><span>Scout by Estúdio Distinto</span></div>`;
 }
 function tableCsv(){const t=$('#rtab');if(!t)return'';return[...t.rows].map(r=>[...r.cells].map(c=>{const v=c.textContent.trim();return/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\n')}
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
