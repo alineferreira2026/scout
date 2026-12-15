@@ -534,10 +534,10 @@ function enterGame(gid){if(!DB)return;try{localStorage.setItem(KEY,JSON.stringif
  LIVE={gid,my,ready:false,logs:{},sync:'wait',title:''};lsSet('scout-game',gid);S.d={};S.ed=null;S.sample=false;merge();
  const loadT=setTimeout(()=>{if(LIVE&&LIVE.gid===gid&&!LIVE.ready){LIVE.sync='slow';syncUI()}},10000);
  let gSeen=false;
- LIVE.unG=DB.doc('games/'+gid).onSnapshot(snap=>{if(!LIVE||LIVE.gid!==gid)return;
+ LIVE.unG=DB.doc('games/'+gid).onSnapshot({includeMetadataChanges:true},snap=>{if(!LIVE||LIVE.gid!==gid)return;
   if(!snap.exists){if(!snap.metadata.fromCache){RECENT=RECENT.filter(x=>x.id!==gid);saveRecent();leaveGame();alertNote(gSeen?'Este jogo foi apagado.':'Código não encontrado. Confira as letras e os números e tente de novo.')}return}
   gSeen=true;const d=snap.data();upRecent({id:gid,title:d.title,createdAt:d.createdAt,teams:d.teams});LIVE.title=d.title;S.teams=clean(d.teams);S.side=clean(d.side);S.half=d.half;S.clock=clean(d.clock);S.gk=clean(d.gk||{A:null,B:null});form();render()},()=>{if(LIVE){LIVE.sync='err';syncUI()}});
- LIVE.unL=DB.collection(`games/${gid}/logs`).onSnapshot(qs=>{if(!LIVE||LIVE.gid!==gid)return;const logs={};for(const d of qs.docs)logs[d.id]=d.data();LIVE.logs=logs;
+ LIVE.unL=DB.collection(`games/${gid}/logs`).onSnapshot({includeMetadataChanges:true},qs=>{if(!LIVE||LIVE.gid!==gid)return;const logs={};for(const d of qs.docs)logs[d.id]=d.data();LIVE.logs=logs;
   if(!LIVE.ready&&!qs.metadata.fromCache){clearTimeout(loadT);const r=logs[DEV]||{events:[],fixes:{}};const ids=new Set((r.events||[]).map(e=>e.id));
    const extra=LIVE.my.events.filter(e=>!ids.has(e.id));LIVE.my={events:[...(r.events||[]).map(e=>({...e})),...extra],fixes:{...(r.fixes||{}),...LIVE.my.fixes}};LIVE.ready=true;LIVE.sync='ok';
    if(extra.length||Object.keys(LIVE.my.fixes).length!==Object.keys(r.fixes||{}).length)flush()}
