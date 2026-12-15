@@ -356,7 +356,7 @@ function seed(st){
  st.ev=ev;st.half=2;st.clock={acc:600,run:null};st.sample=true;
  st.gk={A:st.teams.A.players.find(p=>p.gk&&p.n==='12')?.id||null,B:st.teams.B.players.find(p=>p.gk&&p.n==='1')?.id||null};
 }
-function fresh(){const st={teams:{A:{name:'Canoas Handball',color:'#ff8a00',players:[]},B:{name:'Adversário',color:'#2ec4d6',players:[]}},side:{A:'R',B:'L'},gk:{A:null,B:null},ev:[],half:1,clock:{acc:0,run:null},d:{},tab:'A',flt:'all',ed:null};return st}
+function fresh(){const st={teams:{A:{name:'Canoas Handebol',color:'#ff8a00',players:[]},B:{name:'Adversário',color:'#2ec4d6',players:[]}},side:{A:'R',B:'L'},gk:{A:null,B:null},ev:[],half:1,clock:{acc:0,run:null},d:{},tab:'A',flt:'all',ed:null};return st}
 
 function scoreAt(){let a=0,b=0;const m={};for(const e of [...S.ev].sort((x,y)=>x.h-y.h||x.t-y.t||x.k-y.k)){if(e.a==='shot'&&e.r==='G'){e.tm==='A'?a++:b++}m[e.id]=a+':'+b}return{a,b,m}}
 
