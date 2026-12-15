@@ -8,7 +8,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Scout by Estúdio Distinto</title>
-<meta name="claude:search" content="Scout by Estúdio Distinto: ferramenta de scout de handebol para registrar ao vivo os lances das duas equipes de uma partida, no estilo dos sistemas de estatística da IHF como o PHMS. Uma quadra verde inteira com zonas de arremesso clicáveis para cada equipe, balizas com 9 quadros, botões de números dos atletas, ações como perda de bola, falta técnica, roubada, assistência, 2 minutos e cartões, placar com cronômetro, tabela de lances editável e estatísticas por atleta, goleiro e equipe no formato do relatório oficial da EHF.">
+<meta name="claude:search" content="Scout by Estúdio Distinto: ferramenta de scout de handebol para registrar ao vivo os lances das duas equipes de uma partida, no estilo dos sistemas de estatística da IHF como o PHMS. Uma quadra verde inteira com zonas de arremesso clicáveis para cada equipe, gols com 9 quadrados, botões de números dos atletas, ações como perda de bola, falta técnica, roubada, assistência, 2 minutos e cartões, placar com cronômetro, tabela de lances editável e estatísticas por atleta, goleiro e equipe no formato do relatório oficial da EHF.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -371,7 +371,7 @@ function status(){
  const d=S.d;let msg,sub='',extra='';
  if(!d.p){msg='Toque no número do atleta';sub='Depois escolha a zona do arremesso na quadra ou uma ação.'}
  else if(!d.z){msg=`<span class="tg ${d.tm}">${esc(pl(d.p)?.n)}</span> ${esc(pl(d.p)?.name)}`;sub=`Toque na zona do arremesso (lado ${S.side[d.tm]==='R'?'direito':'esquerdo'}) ou em uma ação.`}
- else if(d.c==null){msg=`<span class="tg ${d.tm}">${esc(pl(d.p)?.n)}</span> ${esc(pl(d.p)?.name)} › ${ZN[d.z]}`;sub='Toque no quadro da baliza, ou em Fora, Trave ou Bloqueado.'}
+ else if(d.c==null){msg=`<span class="tg ${d.tm}">${esc(pl(d.p)?.n)}</span> ${esc(pl(d.p)?.name)} › ${ZN[d.z]}`;sub='Toque no quadrado do gol, ou em Fora, Trave ou Bloqueado.'}
  else{msg=`<span class="tg ${d.tm}">${esc(pl(d.p)?.n)}</span> ${esc(pl(d.p)?.name)} › ${ZN[d.z]} › ${CELLS[d.c]}`;sub='Foi gol ou o goleiro defendeu?';extra=`<div class="res"><button class="b g" data-r="G">Gol</button><button class="b" data-r="D">Defesa de ${esc(pn(S.gk[other(d.tm)])||'goleiro')}</button></div>`}
  $('#st').innerHTML=`<div class="msg">${msg}<small>${sub}</small></div>${extra}${d.p?'<button class="b" data-cmd="cancel">Cancelar</button>':''}`;
 }
@@ -395,7 +395,7 @@ function goals(){
  const gp=end=>{const tm=teamAt(end),def=other(tm),active=d.z&&d.tm===tm&&d.c==null;
   const sh=S.ev.filter(e=>e.tm===tm&&e.a==='shot'&&e.c!=null);
   const cells=CELLS.map((c,i)=>{const s=sh.filter(e=>e.c===i),g=s.filter(e=>e.r==='G').length;return`<button class="cell${d.c===i&&d.tm===tm?' on':''}" data-c="${i}" data-ct="${tm}" title="${c}">${s.length?g+'/'+s.length:''}<small>${c}</small></button>`}).join('');
-  return`<div class="gp${active?' go':' idle'}"><h3><span class="dot" style="background:var(--${def})"></span>Baliza ${end==='L'?'esquerda':'direita'} — goleiro ${esc(S.teams[def].name)}</h3>
+  return`<div class="gp${active?' go':' idle'}"><h3><span class="dot" style="background:var(--${def})"></span>Gol ${end==='L'?'esquerdo':'direito'} — goleiro ${esc(S.teams[def].name)}</h3>
    <div class="gw">${cells}</div>
    <div class="pks">${['F','T','B'].map(r=>`<button class="b pk" data-pk="${r}" data-ct="${tm}"${active?'':' disabled'}>${RES[r]}</button>`).join('')}</div>
    <p class="note">Números: gols / arremessos no gol de ${esc(S.teams[tm].name)} em cada quadro.</p></div>`};
@@ -576,8 +576,8 @@ const kindOk=e=>{const k=RP.kind;if(k==='all')return true;if(k==='shot')return e
 function agg(L){const sh=L.filter(r=>r.e.a==='shot'),n=a=>L.filter(r=>r.e.a===a).length,R=x=>sh.filter(r=>r.e.r===x).length,cat=c=>{const s=sh.filter(r=>CAT[r.e.z]===c);return frac(s.filter(r=>r.e.r==='G').length,s.length)};
  return{g:R('G'),sh:sh.length,D:R('D'),F:R('F'),T:R('T'),B:R('B'),cats:CATS.slice(0,6).map(cat),as:n('as'),to:n('pb')+n('et'),rb:n('rb'),bl:n('bl'),m2:n('m2')+2*n('m22'),am:n('am'),vm:n('vm'),games:new Set(L.map(r=>r.g.id)).size}}
 function gagg(L){const on=L.filter(r=>r.e.r==='G'||r.e.r==='D'),sv=on.filter(r=>r.e.r==='D').length,cat=c=>{const s=on.filter(r=>CAT[r.e.z]===c);return frac(s.filter(r=>r.e.r==='D').length,s.length)};return{sv,on:on.length,cats:CATS.slice(0,6).map(cat),games:new Set(L.map(r=>r.g.id)).size}}
-const PRE=[['Arremessos por atleta',{view:'ath',kind:'shot'}],['Evolução jogo a jogo',{view:'game',kind:'shot'}],['Goleiros',{view:'gk',kind:'shot'}],['Onde finalizamos na baliza',{view:'goal',kind:'shot'}],['Erros e perdas de bola',{view:'ath',kind:'err'}],['Todos os lances',{view:'list',kind:'all'}]];
-const VIEWS=[['ath','Por atleta'],['game','Por jogo'],['gk','Goleiros'],['goal','Baliza'],['list','Lista de lances']];
+const PRE=[['Arremessos por atleta',{view:'ath',kind:'shot'}],['Evolução jogo a jogo',{view:'game',kind:'shot'}],['Goleiros',{view:'gk',kind:'shot'}],['Onde finalizamos no gol',{view:'goal',kind:'shot'}],['Erros e perdas de bola',{view:'ath',kind:'err'}],['Todos os lances',{view:'list',kind:'all'}]];
+const VIEWS=[['ath','Por atleta'],['game','Por jogo'],['gk','Goleiros'],['goal','Mapa do gol'],['list','Lista de lances']];
 function report(){const rf=$('#rf');if(!rf)return;const all=srcs();
  RP.sel=RP.sel.filter(id=>all.some(g=>g.id===id));if(!RP.sel.length)RP.sel=['cur'];
  const names=[...new Set(all.flatMap(g=>[g.teams.A.name,g.teams.B.name]))];if(!names.includes(RP.team))RP.team=S.teams.A.name;
@@ -680,7 +680,7 @@ document.addEventListener('click',ev=>{
  else if(c==='copycode'&&LIVE){const code=LIVE.gid;try{navigator.clipboard.writeText(code).then(()=>{$('#ccok').textContent='Copiado'},()=>{$('#ccok').textContent='Copie: '+code})}catch(e){$('#ccok').textContent='Copie: '+code}}
  else if(c==='leave'){leaveGame()}
  else if(c==='new'){if(LIVE){leaveGame();window.scrollTo({top:0});return}if(b.dataset.sure){if(!S.sample&&S.ev.length)archiveCur();S.ev=[];S.half=1;S.clock={acc:0,run:null};S.d={};S.ed=null;S.sample=false;delete b.dataset.sure;b.textContent='Novo jogo';b.classList.remove('pri');render()}else{b.dataset.sure=1;b.textContent='Confirmar: começar jogo novo';b.classList.add('pri')}}
- else if(c==='csv'){const s=scoreAt();const rows=[['tempo','minuto','equipe','numero','atleta','acao','zona','tipo','resultado','baliza','goleiro','placar']].concat([...S.ev].sort((a,b)=>a.h-b.h||a.t-b.t||a.k-b.k).map(e=>{const p=pl(e.p);return[e.h,fmt(e.t),S.teams[e.tm].name,p?.n||'',p?.name||'',ACT[e.a],e.z?ZN[e.z]:'',e.z?CAT[e.z]:'',e.r?RES[e.r]:'',e.c!=null?CELLS[e.c]:'',pn(e.g),s.m[e.id]]}));
+ else if(c==='csv'){const s=scoreAt();const rows=[['tempo','minuto','equipe','numero','atleta','acao','zona','tipo','resultado','gol (quadrado)','goleiro','placar']].concat([...S.ev].sort((a,b)=>a.h-b.h||a.t-b.t||a.k-b.k).map(e=>{const p=pl(e.p);return[e.h,fmt(e.t),S.teams[e.tm].name,p?.n||'',p?.name||'',ACT[e.a],e.z?ZN[e.z]:'',e.z?CAT[e.z]:'',e.r?RES[e.r]:'',e.c!=null?CELLS[e.c]:'',pn(e.g),s.m[e.id]]}));
   const txt=rows.map(r=>r.map(v=>/[;"\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(';')).join('\n');const ta=$('#csv');ta.hidden=false;ta.value=txt;ta.select();
   const done=m=>{$('#cok').textContent=m;setTimeout(()=>$('#cok').textContent='',2500)};
   try{navigator.clipboard.writeText(txt).then(()=>done('Copiado'),()=>done('Selecione o texto abaixo e copie'))}catch(e){done('Selecione o texto abaixo e copie')}}
