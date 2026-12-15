@@ -254,7 +254,7 @@ textarea{min-height:230px}
 <section class="band" style="background:var(--card)">
  <div class="in cols">
   <div>
-   <h2>Equipes</h2>
+   <h2 id="equipes">Equipes</h2>
    <div class="cols" style="gap:16px">
     <div>
      <div class="f"><label for="naA">Equipe A</label><input type="text" id="naA"></div>
@@ -356,7 +356,7 @@ function seed(st){
  st.ev=ev;st.half=2;st.clock={acc:600,run:null};st.sample=true;
  st.gk={A:st.teams.A.players.find(p=>p.gk&&p.n==='12')?.id||null,B:st.teams.B.players.find(p=>p.gk&&p.n==='1')?.id||null};
 }
-function fresh(){const st={teams:{A:{name:'Canoas Handball',color:'#ff8a00',players:parse(RA,'A')},B:{name:'Adversário',color:'#2ec4d6',players:parse(RB,'B')}},side:{A:'R',B:'L'},gk:{A:null,B:null},ev:[],half:1,clock:{acc:0,run:null},d:{},tab:'A',flt:'all',ed:null};seed(st);return st}
+function fresh(){const st={teams:{A:{name:'Canoas Handball',color:'#ff8a00',players:[]},B:{name:'Adversário',color:'#2ec4d6',players:[]}},side:{A:'R',B:'L'},gk:{A:null,B:null},ev:[],half:1,clock:{acc:0,run:null},d:{},tab:'A',flt:'all',ed:null};return st}
 
 function scoreAt(){let a=0,b=0;const m={};for(const e of [...S.ev].sort((x,y)=>x.h-y.h||x.t-y.t||x.k-y.k)){if(e.a==='shot'&&e.r==='G'){e.tm==='A'?a++:b++}m[e.id]=a+':'+b}return{a,b,m}}
 
@@ -405,7 +405,7 @@ function goals(){
 function teams(){
  const tb=tm=>{const T=S.teams[tm],tt=S.ev.filter(e=>e.tm===tm&&e.a==='tt'&&e.h===S.half).length;
   return`<div class="hd"><strong><span class="dot" style="background:var(--${tm})"></span>${esc(T.name)}</strong><button class="b sm" data-tt="${tm}"${tt>=3?' disabled':''}>Tempo técnico ${tt}/3</button></div>
-  <div class="nums">${T.players.map(p=>`<button class="n ${tm}${p.gk?' gk':''}${S.d.p===p.id?' on':''}" data-p="${esc(p.id)}"${canLance(tm)?'':' disabled'}>${esc(p.n)}<small>${esc(p.name)}</small></button>`).join('')}</div>
+  ${T.players.length?'':`<p class="note" style="margin:0 0 10px">Nenhuma atleta cadastrada. <a href="#equipes">Cadastre a equipe</a> no fim da página.</p>`}<div class="nums">${T.players.map(p=>`<button class="n ${tm}${p.gk?' gk':''}${S.d.p===p.id?' on':''}" data-p="${esc(p.id)}"${canLance(tm)?'':' disabled'}>${esc(p.n)}<small>${esc(p.name)}</small></button>`).join('')}</div>
   <div class="gks"><label for="gk${tm}">Goleiro em quadra</label><select id="gk${tm}" data-gk="${tm}">${T.players.filter(p=>p.gk).map(p=>`<option value="${esc(p.id)}"${S.gk[tm]===p.id?' selected':''}>${esc(p.n+' '+p.name)}</option>`).join('')||'<option value="">—</option>'}</select></div>${canLance(tm)?'':'<p class="note">Esta equipe é lançada em outro celular.</p>'}`};
  const L=teamAt('L'),R=teamAt('R');
  $('#tL').innerHTML=tb(L);$('#tR').innerHTML=tb(R);
@@ -536,7 +536,7 @@ function enterGame(gid){if(!DB)return;try{localStorage.setItem(KEY,JSON.stringif
   merge();render()},()=>{if(LIVE){LIVE.sync='err';syncUI()}});
  render()}
 function leaveGame(){if(!LIVE)return;LIVE.unG?.();LIVE.unL?.();LIVE=null;lsSet('scout-game',null);
- let st=null;try{st=JSON.parse(lsGet(KEY)||'null')}catch(e){}S=st&&st.teams?st:fresh();S.d={};form();render()}
+ let st=null;try{st=JSON.parse(lsGet(KEY)||'null')}catch(e){}S=st&&st.teams&&!st.sample?st:fresh();S.d={};form();render()}
 function alertNote(m){$('#sample').textContent=m}
 async function createGame(){if(!DB)return;const gid='g'+Date.now().toString(36)+rid().slice(0,4);const title=($('#gt')?.value||'').trim()||'Jogo';
  try{await DB.doc('games/'+gid).set(clean({title,createdAt:Date.now(),teams:S.teams,side:S.side,half:1,clock:{acc:0,run:null},gk:S.gk}));enterGame(gid)}
@@ -678,7 +678,7 @@ document.addEventListener('click',ev=>{
 const start=data=>{
  let st=data&&data.ev&&data.teams?data:null;
  if(!st){try{const raw=localStorage.getItem(KEY);if(raw)st=JSON.parse(raw)}catch(e){}}
- S=st&&st.teams?st:fresh();S.d=S.d||{};S.tab=S.tab||'A';S.flt=S.flt||'all';
+ S=st&&st.teams&&!st.sample?st:fresh();S.d=S.d||{};S.tab=S.tab||'A';S.flt=S.flt||'all';
  K=0;
  form();render();setInterval(()=>{if(S.clock.run)tick()},500);
  window.claude?.hot?.snapshot?.(()=>S);
