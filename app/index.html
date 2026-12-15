@@ -484,7 +484,7 @@ const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(
 const rid=()=>Math.random().toString(36).slice(2,10);
 const DEV=lsGet('scout-dev')||(()=>{const d='d'+rid();lsSet('scout-dev',d);return d})();
 const clean=o=>JSON.parse(JSON.stringify(o));
-let DB=null,LIVE=null,GAMES=null,ROLE=lsGet('scout-role')||'AB',gq=Promise.resolve(),wr=false,dirtyW=false,retryT=0,delSure=null;
+let DB=null,LIVE=null,RECENT=(()=>{try{return JSON.parse(localStorage.getItem('scout-recent')||'[]')}catch(e){return[]}})(),ROLE=lsGet('scout-role')||'AB',gq=Promise.resolve(),wr=false,dirtyW=false,retryT=0,delSure=null;
 const canLance=tm=>!LIVE||ROLE==='AB'||ROLE===tm;
 
 function save(){if(!LIVE){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}else lsSet('scout-my-'+LIVE.gid,JSON.stringify(LIVE.my))}
@@ -510,15 +510,23 @@ function fixEv(id,p){if(LIVE){const own=myEvent(id);if(own)Object.assign(own,p);
 function syncUI(){const el=$('#sync');if(!el||!LIVE)return;const n=Object.keys({...LIVE.logs,[DEV]:1}).length;
  const t={ok:['live-on','sincronizado'],send:['','enviando…'],err:['live-err','sem conexão: os lances ficam guardados aqui e são enviados quando a internet voltar'],quota:['live-err','limite de armazenamento cheio: apague jogos antigos'],wait:['','conectando…'],slow:['live-err','ainda não conectou: os lances ficam guardados aqui']}[LIVE.sync]||['',''];
  el.className=t[0];el.textContent=`${n} ${n===1?'celular':'celulares'} · ${t[1]}`}
+const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const genCode=()=>{const a=new Uint32Array(6);crypto.getRandomValues(a);return[...a].map(x=>CODE_CH[x%CODE_CH.length]).join('')};
+const normCode=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/O/g,'0').replace(/I/g,'1');
+const saveRecent=()=>lsSet('scout-recent',JSON.stringify(RECENT.slice(0,30)));
+function upRecent(g){RECENT=[g,...RECENT.filter(x=>x.id!==g.id)];saveRecent()}
 function liveUI(){const el=$('#live');
  if(!DB){el.innerHTML=window.FIREBASE_CONFIG?'<p class="note" style="margin:0 0 12px">Modo ao vivo indisponível agora (sem internet ou Firebase fora do ar). O scout funciona neste aparelho.</p>':'<p class="note" style="margin:0 0 12px">Modo ao vivo desligado: falta configurar o Firebase (veja o README). O scout funciona neste aparelho.</p>';return}
  const role=`<div class="row"><span>Este celular lança:</span><div class="seg2">${[['A',S.teams.A.name],['B',S.teams.B.name],['AB','As duas']].map(([k,v])=>`<button class="b sm${ROLE===k?' on':''}" data-role="${k}">${esc(v)}</button>`).join('')}</div></div>`;
- if(LIVE){el.innerHTML=`<div class="lv"><div class="row" style="justify-content:space-between"><div><h3>Ao vivo: ${esc(LIVE.title||'jogo')}</h3><span id="sync"></span></div><button class="b" data-cmd="leave">Sair do jogo</button></div>${role}</div>`;syncUI();return}
- const list=GAMES===null?'<p class="note">Carregando jogos…</p>':GAMES.length?`<ul>${GAMES.map(g=>`<li><span>${esc(g.title)}<small>${esc(new Date(g.createdAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))}</small></span><button class="b pri" data-join="${esc(g.id)}">Entrar</button><button class="b sm" data-delg="${esc(g.id)}">${delSure===g.id?'Confirmar apagar':'Apagar'}</button></li>`).join('')}</ul>`:'<p class="note">Nenhum jogo ao vivo criado ainda.</p>';
+ if(LIVE){el.innerHTML=`<div class="lv"><div class="row" style="justify-content:space-between"><div><h3>Ao vivo: ${esc(LIVE.title||'jogo')}</h3><span id="sync"></span></div><button class="b" data-cmd="leave">Sair do jogo</button></div>
+  <div class="row"><span>Código do jogo:</span><strong style="font:700 26px 'Barlow Condensed',sans-serif;letter-spacing:3px">${esc(LIVE.gid)}</strong><button class="b sm" data-cmd="copycode">Copiar código</button><span class="ok" id="ccok"></span></div>
+  <p class="note" style="margin:0">Passe este código só para quem vai lançar com você. Sem ele, ninguém vê nem lança neste jogo.</p>${role}</div>`;syncUI();return}
+ const list=RECENT.length?`<p class="note" style="margin:0">Jogos recentes neste aparelho</p><ul>${RECENT.map(g=>`<li><span>${esc(g.title)}<small>${esc(new Date(g.createdAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))} · código ${esc(g.id)}</small></span><button class="b pri" data-join="${esc(g.id)}">Entrar</button><button class="b sm" data-delg="${esc(g.id)}">${delSure===g.id?'Confirmar apagar':'Apagar'}</button></li>`).join('')}</ul>`:'';
  const today=new Date().toLocaleDateString('pt-BR');
  el.innerHTML=`<div class="lv"><h3>Jogo ao vivo em vários celulares</h3>
-  <p class="note" style="margin:0">Crie o jogo em um celular e entre nele pelos outros. Cada um escolhe qual equipe lança, e tudo se junta no mesmo placar e nas mesmas estatísticas. Usa as equipes cadastradas no fim da página. Para jogar com um celular só, não precisa criar: é só usar a página como está.</p>
+  <p class="note" style="margin:0">Crie o jogo em um celular: o app gera um código de 6 caracteres. Nos outros celulares, digite esse código para entrar. Cada um escolhe qual equipe lança, e tudo se junta no mesmo placar e nas mesmas estatísticas. Para jogar com um celular só, não precisa criar: é só usar a página como está.</p>
   <div class="row"><input type="text" id="gt" aria-label="Nome do jogo" value="${esc(S.teams.A.name+' × '+S.teams.B.name+' — '+today)}"><button class="b pri" data-cmd="create">Criar jogo ao vivo</button></div>
+  <div class="row"><input type="text" id="jc" aria-label="Código do jogo" placeholder="Código do jogo" maxlength="8" autocapitalize="characters" autocomplete="off" style="flex:0 1 200px;text-transform:uppercase;letter-spacing:2px"><button class="b" data-cmd="joincode">Entrar com código</button></div>
   ${list}${role}</div>`}
 
 function enterGame(gid){if(!DB)return;try{localStorage.setItem(KEY,JSON.stringify({...S,d:{}}))}catch(e){}
@@ -527,8 +535,8 @@ function enterGame(gid){if(!DB)return;try{localStorage.setItem(KEY,JSON.stringif
  const loadT=setTimeout(()=>{if(LIVE&&LIVE.gid===gid&&!LIVE.ready){LIVE.sync='slow';syncUI()}},10000);
  let gSeen=false;
  LIVE.unG=DB.doc('games/'+gid).onSnapshot(snap=>{if(!LIVE||LIVE.gid!==gid)return;
-  if(!snap.exists){if(!snap.metadata.fromCache&&gSeen){leaveGame();alertNote('Este jogo foi apagado.')}return}
-  gSeen=true;const d=snap.data();LIVE.title=d.title;S.teams=clean(d.teams);S.side=clean(d.side);S.half=d.half;S.clock=clean(d.clock);S.gk=clean(d.gk||{A:null,B:null});form();render()},()=>{if(LIVE){LIVE.sync='err';syncUI()}});
+  if(!snap.exists){if(!snap.metadata.fromCache){RECENT=RECENT.filter(x=>x.id!==gid);saveRecent();leaveGame();alertNote(gSeen?'Este jogo foi apagado.':'Código não encontrado. Confira as letras e os números e tente de novo.')}return}
+  gSeen=true;const d=snap.data();upRecent({id:gid,title:d.title,createdAt:d.createdAt,teams:d.teams});LIVE.title=d.title;S.teams=clean(d.teams);S.side=clean(d.side);S.half=d.half;S.clock=clean(d.clock);S.gk=clean(d.gk||{A:null,B:null});form();render()},()=>{if(LIVE){LIVE.sync='err';syncUI()}});
  LIVE.unL=DB.collection(`games/${gid}/logs`).onSnapshot(qs=>{if(!LIVE||LIVE.gid!==gid)return;const logs={};for(const d of qs.docs)logs[d.id]=d.data();LIVE.logs=logs;
   if(!LIVE.ready&&!qs.metadata.fromCache){clearTimeout(loadT);const r=logs[DEV]||{events:[],fixes:{}};const ids=new Set((r.events||[]).map(e=>e.id));
    const extra=LIVE.my.events.filter(e=>!ids.has(e.id));LIVE.my={events:[...(r.events||[]).map(e=>({...e})),...extra],fixes:{...(r.fixes||{}),...LIVE.my.fixes}};LIVE.ready=true;LIVE.sync='ok';
@@ -538,10 +546,11 @@ function enterGame(gid){if(!DB)return;try{localStorage.setItem(KEY,JSON.stringif
 function leaveGame(){if(!LIVE)return;LIVE.unG?.();LIVE.unL?.();LIVE=null;lsSet('scout-game',null);
  let st=null;try{st=JSON.parse(lsGet(KEY)||'null')}catch(e){}S=st&&st.teams&&!st.sample?st:fresh();S.d={};form();render()}
 function alertNote(m){$('#sample').textContent=m}
-async function createGame(){if(!DB)return;const gid='g'+Date.now().toString(36)+rid().slice(0,4);const title=($('#gt')?.value||'').trim()||'Jogo';
- try{await DB.doc('games/'+gid).set(clean({title,createdAt:Date.now(),teams:S.teams,side:S.side,half:1,clock:{acc:0,run:null},gk:S.gk}));enterGame(gid)}
+async function createGame(){if(!DB)return;const title=($('#gt')?.value||'').trim()||'Jogo';
+ try{let gid=genCode();for(let i=0;i<3;i++){const ex=await DB.doc('games/'+gid).get();if(!ex.exists)break;gid=genCode()}
+  await DB.doc('games/'+gid).set(clean({title,createdAt:Date.now(),teams:S.teams,side:S.side,half:1,clock:{acc:0,run:null},gk:S.gk}));enterGame(gid)}
  catch(e){alertNote(e&&e.code==='quota_exceeded'?'Não deu para criar: o armazenamento está cheio. Apague jogos antigos.':'Não deu para criar o jogo agora. Confira a internet e tente de novo.')}}
-async function deleteGame(gid){try{const qs=await DB.collection(`games/${gid}/logs`).get();for(const d of qs.docs)await DB.doc(`games/${gid}/logs/${d.id}`).delete();await DB.doc('games/'+gid).delete();lsSet('scout-my-'+gid,null)}catch(e){alertNote('Não deu para apagar o jogo agora.')}}
+async function deleteGame(gid){try{const qs=await DB.collection(`games/${gid}/logs`).get();for(const d of qs.docs)await DB.doc(`games/${gid}/logs/${d.id}`).delete();await DB.doc('games/'+gid).delete();lsSet('scout-my-'+gid,null);RECENT=RECENT.filter(x=>x.id!==gid);saveRecent();liveUI()}catch(e){alertNote('Não deu para apagar o jogo agora.')}}
 
 /* ---------- relatórios ---------- */
 const STANDALONE='FIREBASE_CONFIG' in window;
@@ -553,7 +562,7 @@ const LC={};
 function mergeLogs(logs){const all=[],fx=[];for(const L of logs){all.push(...(L.events||[]));for(const[id,f] of Object.entries(L.fixes||{}))fx.push([id,f])}fx.sort((a,b)=>a[1].at-b[1].at);const m=new Map(all.map(e=>[e.id,{...e}]));for(const[id,f] of fx){const e=m.get(id);if(!e)continue;if(f.del)m.delete(id);else Object.assign(e,f.p||{})}return[...m.values()]}
 function srcs(){const a=[{id:'cur',title:LIVE?(LIVE.title||'Jogo ao vivo')+' (aberto agora)':(S.sample?'Partida de exemplo':'Jogo atual neste aparelho'),date:Date.now(),teams:S.teams,ev:S.ev}];
  for(const g of ARCH)a.push({...g,arq:1});
- if(DB&&GAMES)for(const g of GAMES)if(!(LIVE&&LIVE.gid===g.id)&&g.teams)a.push({id:'live:'+g.id,title:g.title+' (ao vivo)',date:g.createdAt,teams:g.teams,ev:Array.isArray(LC[g.id])?LC[g.id]:null,live:g.id});
+ if(DB)for(const g of RECENT)if(!(LIVE&&LIVE.gid===g.id)&&g.teams)a.push({id:'live:'+g.id,title:g.title+' (ao vivo)',date:g.createdAt,teams:g.teams,ev:Array.isArray(LC[g.id])?LC[g.id]:null,live:g.id});
  return a}
 async function loadLive(gid){if(LC[gid]||!DB)return;LC[gid]='loading';try{const qs=await DB.collection(`games/${gid}/logs`).get();LC[gid]=mergeLogs(qs.docs.map(d=>d.data()))}catch(e){delete LC[gid]}report()}
 const pkey=p=>p?`${p.n} ${p.name}`:'';
@@ -667,6 +676,8 @@ document.addEventListener('click',ev=>{
  else if(c==='swap'){S.d={};shared({side:{A:S.side.B,B:S.side.A}})}
  else if(c==='saveTeams'){const teams=clean(S.teams);for(const t of['A','B']){const p=parse($('#ro'+t).value,t);if(p.length)teams[t].players=p;teams[t].name=$('#na'+t).value.trim()||('Equipe '+t);teams[t].color=$('#co'+t).value}S.d={};shared({teams});form();$('#tok').textContent='Salvo';setTimeout(()=>$('#tok').textContent='',2000)}
  else if(c==='create'){createGame()}
+ else if(c==='joincode'){const code=normCode($('#jc')?.value);if(code.length<6){alertNote('Digite o código de 6 caracteres do jogo.');return}enterGame(code)}
+ else if(c==='copycode'&&LIVE){const code=LIVE.gid;try{navigator.clipboard.writeText(code).then(()=>{$('#ccok').textContent='Copiado'},()=>{$('#ccok').textContent='Copie: '+code})}catch(e){$('#ccok').textContent='Copie: '+code}}
  else if(c==='leave'){leaveGame()}
  else if(c==='new'){if(LIVE){leaveGame();window.scrollTo({top:0});return}if(b.dataset.sure){if(!S.sample&&S.ev.length)archiveCur();S.ev=[];S.half=1;S.clock={acc:0,run:null};S.d={};S.ed=null;S.sample=false;delete b.dataset.sure;b.textContent='Novo jogo';b.classList.remove('pri');render()}else{b.dataset.sure=1;b.textContent='Confirmar: começar jogo novo';b.classList.add('pri')}}
  else if(c==='csv'){const s=scoreAt();const rows=[['tempo','minuto','equipe','numero','atleta','acao','zona','tipo','resultado','baliza','goleiro','placar']].concat([...S.ev].sort((a,b)=>a.h-b.h||a.t-b.t||a.k-b.k).map(e=>{const p=pl(e.p);return[e.h,fmt(e.t),S.teams[e.tm].name,p?.n||'',p?.name||'',ACT[e.a],e.z?ZN[e.z]:'',e.z?CAT[e.z]:'',e.r?RES[e.r]:'',e.c!=null?CELLS[e.c]:'',pn(e.g),s.m[e.id]]}));
@@ -683,7 +694,6 @@ const start=data=>{
  form();render();setInterval(()=>{if(S.clock.run)tick()},500);
  window.claude?.hot?.snapshot?.(()=>S);
  getDB().then(db=>{if(!db)return;DB=db;
-  DB.collection('games').orderBy('createdAt','desc').limit(30).onSnapshot(qs=>{GAMES=qs.docs.map(d=>({id:d.id,...d.data()}));if(!LIVE)liveUI()},()=>{GAMES=[];if(!LIVE)liveUI()});
   const last=lsGet('scout-game');if(last)enterGame(last);else render()}).catch(()=>{});
 };
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

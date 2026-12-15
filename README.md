@@ -47,9 +47,11 @@ Esses dados de configuração não são senha: quem protege o banco são as regr
 ## Como usar num jogo com dois celulares
 
 1. Cadastre as equipes no fim da página. A lista de atletas pode ser importada de um arquivo `.txt` ou `.csv`, com uma atleta por linha: `número;nome;posição`.
-2. No topo da página, toque em **Criar jogo ao vivo**.
-3. No outro celular, abra o mesmo link e toque em **Entrar** no jogo.
+2. No topo da página, toque em **Criar jogo ao vivo**. O app mostra um **código de 6 caracteres**.
+3. Passe esse código só para quem vai lançar com você. No outro celular, abra o mesmo link, digite o código e toque em **Entrar com código**.
 4. Em cada celular, escolha em **Este celular lança** qual equipe ele vai lançar: uma delas ou as duas.
+
+Sem o código, ninguém consegue ver nem lançar no jogo: as regras do Firestore não deixam listar os jogos. Os jogos que você abriu ficam em "Jogos recentes" no próprio celular.
 
 ## Observações
 
